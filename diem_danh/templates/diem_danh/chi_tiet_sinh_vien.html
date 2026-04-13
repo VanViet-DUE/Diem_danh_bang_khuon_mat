@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Chi tiết sinh viên{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Hồ sơ sinh viên</span>
+            <h1 class="section-title">{{ sinh_vien.ho_ten }}</h1>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-secondary" href="{% url 'diem_danh:quan_ly_sinh_vien' %}">Danh sách sinh viên</a>
+            <a class="btn btn-primary" href="{% url 'diem_danh:cap_nhat_sinh_vien' sinh_vien.id %}">Chỉnh sửa thông tin</a>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="glass table-card">
+            <h2>Thông tin cơ bản</h2>
+            <table>
+                <tbody>
+                    <tr><th>MSSV</th><td>{{ sinh_vien.ma_sinh_vien }}</td></tr>
+                    <tr><th>Họ tên</th><td>{{ sinh_vien.ho_ten }}</td></tr>
+                    <tr><th>Email</th><td>{{ sinh_vien.email|default:"-" }}</td></tr>
+                    <tr><th>Lớp</th><td>{% if sinh_vien.lop_hoc %}{{ sinh_vien.lop_hoc.ten_lop }}{% else %}-{% endif %}</td></tr>
+                    <tr><th>Tài khoản</th><td>{% if sinh_vien.user %}{{ sinh_vien.user.username }}{% else %}-{% endif %}</td></tr>
+                    <tr><th>Trạng thái</th><td>{% if sinh_vien.dang_hoat_dong %}Đang hoạt động{% else %}Đã khóa{% endif %}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="glass table-card">
+            <h2>Tổng quan</h2>
+            <table>
+                <tbody>
+                    <tr><th>Số ảnh khuôn mặt</th><td>{{ stats.tong_mau_khuon_mat }}/10</td></tr>
+                    <tr><th>Lớp học phần</th><td>{{ stats.tong_hoc_phan }}</td></tr>
+                    <tr><th>Lượt điểm danh</th><td>{{ stats.tong_luot_diem_danh }}</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <section class="glass table-card section">
+        <h2>10 ảnh khuôn mặt hiện tại</h2>
+        <div class="sample-grid">
+            {% for sample in sinh_vien.mau_khuon_mat %}
+                <img src="{{ sample }}" alt="Mẫu khuôn mặt {{ forloop.counter }}" class="sample-thumb">
+            {% empty %}
+                <p class="helper-text">Sinh viên này chưa có đủ ảnh mẫu khuôn mặt.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="glass table-card section">
+        <h2>Lớp học phần đang tham gia</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã học phần</th>
+                    <th>Tên môn học</th>
+                    <th>Lớp hành chính</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for member in memberships %}
+                    <tr>
+                        <td>{{ member.lop_hoc_phan.ma_hoc_phan }}</td>
+                        <td>{{ member.lop_hoc_phan.ten_mon_hoc }}</td>
+                        <td>{{ member.lop_hoc_phan.lop_hoc.ten_lop }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">Sinh viên chưa được gắn vào lớp học phần nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="glass table-card section">
+        <h2>Lịch sử điểm danh gần đây</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Phiên</th>
+                    <th>Học phần</th>
+                    <th>Thời gian</th>
+                    <th>Độ tin cậy</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in recent_attendance %}
+                    <tr>
+                        <td>{{ record.phien.ten_phien }}</td>
+                        <td>{{ record.phien.lop_hoc_phan.ten_mon_hoc }}</td>
+                        <td>{{ record.thoi_gian|date:"H:i d/m/Y" }}</td>
+                        <td>{{ record.do_tin_cay|floatformat:4 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Chưa có dữ liệu điểm danh.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</section>
+{% endblock %}

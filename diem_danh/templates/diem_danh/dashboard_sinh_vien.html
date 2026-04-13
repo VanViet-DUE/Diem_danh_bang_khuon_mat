@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Bảng điều khiển sinh viên{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Sinh viên</span>
+            <h1 class="section-title">Học phần của bạn</h1>
+        </div>
+    </div>
+
+    {% if error %}
+        <section class="glass table-card"><h2>{{ error }}</h2></section>
+    {% else %}
+        <div class="dashboard-grid">
+            <section class="glass table-card">
+                <h2>Thông tin sinh viên</h2>
+                <table>
+                    <tbody>
+                        <tr><th>Họ tên</th><td>{{ student.ho_ten }}</td></tr>
+                        <tr><th>MSSV</th><td>{{ student.ma_sinh_vien }}</td></tr>
+                        <tr><th>Lớp</th><td>{{ student.lop_hoc.ten_lop|default:"-" }}</td></tr>
+                        <tr><th>Tổng học phần</th><td>{{ stats.tong_hoc_phan }}</td></tr>
+                        <tr><th>Tổng có mặt</th><td>{{ stats.tong_co_mat }}</td></tr>
+                        <tr><th>Tổng vắng</th><td>{{ stats.tong_vang }}</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="glass form-wrap">
+                <form method="get" class="stack-form">
+                    <p>
+                        <label for="lop_hoc_phan">Lớp học phần</label>
+                        <select id="lop_hoc_phan" name="lop_hoc_phan" class="form-input" onchange="this.form.submit()">
+                            {% for section in sections %}
+                                <option value="{{ section.id }}" {% if selected_section and section.id == selected_section.id %}selected{% endif %}>
+                                    {{ section.ma_hoc_phan }} - {{ section.ten_mon_hoc }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </p>
+                </form>
+            </section>
+        </div>
+
+        <section class="glass table-card section">
+            <h2>Gửi đơn xin phép nghỉ học</h2>
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                {{ leave_form.as_p }}
+                <button type="submit" class="btn btn-primary">Gửi đơn</button>
+            </form>
+        </section>
+
+        <section class="glass table-card section">
+            <h2>Lịch sử học phần</h2>
+            <table>
+                <thead><tr><th>Phiên</th><th>Ngày</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+                <tbody>
+                {% for row in report_rows %}
+                    <tr>
+                        <td>{{ row.session.ten_phien }}</td>
+                        <td>{{ row.session.ngay_diem_danh|date:"d/m/Y" }}</td>
+                        <td>{{ row.status }}</td>
+                        <td>{% if row.record %}{{ row.record.thoi_gian|date:"H:i:s d/m/Y" }}{% else %}-{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Chưa có dữ liệu học phần.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="glass table-card section">
+            <h2>Đơn xin phép đã gửi</h2>
+            <table>
+                <thead><tr><th>Học phần</th><th>Ngày nghỉ</th><th>Trạng thái</th><th>Lý do</th></tr></thead>
+                <tbody>
+                {% for leave in leave_requests %}
+                    <tr>
+                        <td>{{ leave.lop_hoc_phan.ma_hoc_phan }}</td>
+                        <td>{{ leave.ngay_nghi|date:"d/m/Y" }}</td>
+                        <td>{{ leave.get_trang_thai_display }}</td>
+                        <td>{{ leave.ly_do }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Chưa có đơn xin phép.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}

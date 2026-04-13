@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title|default:"Thêm sinh viên" }}{% endblock %}
+
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="form-layout">
+    <div class="form-wrap glass">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">{{ page_eyebrow|default:"Đăng ký khuôn mặt" }}</span>
+                <h1 class="section-title">{{ page_title|default:"Thêm sinh viên" }}</h1>
+            </div>
+        </div>
+        <form method="post" class="stack-form" id="student-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="helper-text">
+                Chụp đủ 10 ảnh khuôn mặt. Mỗi ảnh nên thay đổi nhẹ góc nhìn hoặc khoảng cách để tăng độ chính xác.
+            </div>
+            <button type="submit" class="btn btn-primary">{{ submit_label|default:"Lưu sinh viên" }}</button>
+        </form>
+    </div>
+    <aside class="glass preview-card">
+        <h2>Trạng thái AI</h2>
+        <p id="model-status">Đang chờ tải mô-đun nhận diện...</p>
+        <div class="camera-actions">
+            <button type="button" id="start-register-camera-btn" class="btn btn-primary">Bật camera</button>
+            <button type="button" id="capture-face-btn" class="btn btn-secondary">Chụp mẫu</button>
+            <button type="button" id="reset-face-btn" class="btn btn-secondary">Đặt lại</button>
+        </div>
+        <div class="video-shell preview-video-shell">
+            <video id="register-camera" autoplay muted playsinline></video>
+            <canvas id="register-overlay"></canvas>
+        </div>
+        <p class="helper-text" id="face-status">Chưa chụp khuôn mặt.</p>
+        <div class="sample-grid" id="sample-grid"></div>
+    </aside>
+</section>
+{{ initial_face_samples|json_script:"initial-face-samples" }}
+{{ initial_face_descriptors|json_script:"initial-face-descriptors" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'diem_danh/js/student-form.js' %}"></script>
+{% endblock %}

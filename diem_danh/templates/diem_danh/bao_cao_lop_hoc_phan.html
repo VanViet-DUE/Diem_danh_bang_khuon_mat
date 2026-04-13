@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Báo cáo học phần{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">THỐNG KÊ ĐIỂM DANH</span>
+            <h1 class="section-title">{{ lop_hoc_phan.ten_mon_hoc }} - {{ lop_hoc_phan.ma_hoc_phan }}</h1>
+        </div>
+        <a class="btn btn-secondary" href="{% url 'diem_danh:dashboard' %}?lop_hoc_phan={{ lop_hoc_phan.id }}">Về bảng điều khiển</a>
+    </div>
+
+    <section class="glass form-wrap">
+        <form method="get" class="stack-form">
+            <p>
+                <label for="phien">Phiên điểm danh</label>
+                <select id="phien" name="phien" class="form-input" onchange="this.form.submit()">
+                    {% for phien in sessions %}
+                        <option value="{{ phien.id }}" {% if selected_session and phien.id == selected_session.id %}selected{% endif %}>
+                            {{ phien.ten_phien }} - {{ phien.ngay_diem_danh|date:"d/m/Y" }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+        </form>
+    </section>
+
+    <div class="dashboard-grid">
+        <section class="glass table-card">
+            <h2>Thống kê nhanh</h2>
+            <table>
+                <tbody>
+                    <tr><th>Tổng sinh viên</th><td>{{ statistics.tong_sinh_vien }}</td></tr>
+                    <tr><th>Có mặt</th><td>{{ statistics.co_mat }}</td></tr>
+                    <tr><th>Có phép</th><td>{{ statistics.co_phep }}</td></tr>
+                    <tr><th>Vắng</th><td>{{ statistics.vang }}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="glass table-card">
+            <h2>Thông tin phiên</h2>
+            <table>
+                <tbody>
+                    <tr><th>Tên phiên</th><td>{{ selected_session.ten_phien|default:"-" }}</td></tr>
+                    <tr><th>Ngày</th><td>{{ selected_session.ngay_diem_danh|date:"d/m/Y"|default:"-" }}</td></tr>
+                    <tr><th>Giờ học</th><td>{{ selected_session.bat_dau_luc|date:"H:i"|default:"-" }}</td></tr>
+                    <tr><th>Người tạo</th><td>{{ selected_session.nguoi_tao.username|default:"-" }}</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <section class="glass table-card section">
+        <h2>Danh sách sinh viên</h2>
+        <table>
+            <thead><tr><th>MSSV</th><th>Họ tên</th><th>Trạng thái</th><th>Thời gian</th><th>Độ tin cậy</th><th>Điểm danh thủ công</th></tr></thead>
+            <tbody>
+            {% for row in report_rows %}
+                <tr>
+                    <td>{{ row.student.ma_sinh_vien }}</td>
+                    <td>{{ row.student.ho_ten }}</td>
+                    <td>{{ row.status }}</td>
+                    <td>{% if row.time %}{{ row.time|date:"H:i:s d/m/Y" }}{% else %}-{% endif %}</td>
+                    <td>{% if row.confidence %}{{ row.confidence|floatformat:2 }}{% else %}-{% endif %}</td>
+                    <td>
+                        {% if co_the_diem_danh_thu_cong and not row.attended %}
+                            <form method="post" action="{% url 'diem_danh:diem_danh_thu_cong' selected_session.id row.student.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary">Điểm danh</button>
+                            </form>
+                        {% elif row.attended %}
+                            Đã điểm danh
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">Chưa có dữ liệu sinh viên.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</section>
+{% endblock %}

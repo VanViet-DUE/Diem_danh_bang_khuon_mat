@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Đăng nhập{% endblock %}
+
+{% block content %}
+<section class="form-wrap glass">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Đăng nhập</span>
+            <h1 class="section-title">Truy cập hệ thống</h1>
+        </div>
+    </div>
+    <form method="post" class="stack-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Đăng nhập</button>
+    </form>
+</section>
+{% endblock %}

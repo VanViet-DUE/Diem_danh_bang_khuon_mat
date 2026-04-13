@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Bảng điều khiển quản lý{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Quản lý học phần</span>
+            <h1 class="section-title">Bảng điều khiển giáo viên và lớp trưởng</h1>
+        </div>
+        <div class="hero-actions">
+            {% if is_admin %}
+                <a class="btn btn-secondary" href="{% url 'diem_danh:them_giao_vien' %}">Thêm giáo viên</a>
+                <a class="btn btn-secondary" href="{% url 'diem_danh:them_lop_hoc' %}">Thêm lớp</a>
+            {% endif %}
+            {% if is_admin or is_teacher %}
+                <a class="btn btn-secondary" href="{% url 'diem_danh:them_lop_hoc_phan' %}">Tạo lớp học phần</a>
+                <a class="btn btn-primary" href="{% url 'diem_danh:tao_phien_diem_danh' %}">Tạo phiên</a>
+            {% endif %}
+            {% if is_admin %}
+                <a class="btn btn-secondary" href="{% url 'diem_danh:them_sinh_vien' %}">Tạo hồ sơ sinh viên</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="glass form-wrap">
+        <form method="get" class="stack-form">
+            <p>
+                <label for="lop_hoc_phan">Lớp học phần</label>
+                <select id="lop_hoc_phan" name="lop_hoc_phan" class="form-input" onchange="this.form.submit()">
+                    <option value="">Chọn lớp học phần</option>
+                    {% for section in managed_sections %}
+                        <option value="{{ section.id }}" {% if selected_section and section.id == selected_section.id %}selected{% endif %}>
+                            {{ section.ma_hoc_phan }} - {{ section.ten_mon_hoc }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+        </form>
+    </section>
+
+    {% if selected_section %}
+        <div class="dashboard-grid">
+            <section class="glass table-card">
+                <h2>Thông tin học phần</h2>
+                <table>
+                    <tbody>
+                        <tr><th>Môn học</th><td>{{ selected_section.ten_mon_hoc }}</td></tr>
+                        <tr><th>Mã học phần</th><td>{{ selected_section.ma_hoc_phan }}</td></tr>
+                        <tr><th>Lớp hành chính</th><td>{{ selected_section.lop_hoc.ten_lop }}</td></tr>
+                        <tr><th>Giáo viên bộ môn</th><td>{{ selected_section.giao_vien.ten_giao_vien }} ({{ selected_section.giao_vien.ma_giao_vien }})</td></tr>
+                        <tr>
+                            <th>Lớp trưởng học phần</th>
+                            <td>
+                                {% if selected_section.lop_truong %}
+                                    {{ selected_section.lop_truong.ho_ten }} ({{ selected_section.lop_truong.ma_sinh_vien }})
+                                {% else %}
+                                    Chưa gắn
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr><th>Thứ học</th><td>{{ selected_section.get_thu_trong_tuan_display }}</td></tr>
+                        <tr><th>Giờ bắt đầu</th><td>{{ selected_section.gio_bat_dau|time:"H:i" }}</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="glass table-card">
+                <h2>Tổng quan</h2>
+                <table>
+                    <tbody>
+                        <tr><th>Tổng sinh viên</th><td>{{ attendance_summary.tong_sinh_vien }}</td></tr>
+                        <tr><th>Tổng phiên</th><td>{{ attendance_summary.tong_phien }}</td></tr>
+                        <tr><th>Lượt điểm danh</th><td>{{ attendance_summary.tong_luot_diem_danh }}</td></tr>
+                    </tbody>
+                </table>
+                {% if is_admin or is_teacher or is_monitor_any %}
+                    <div class="hero-actions compact-actions">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            id="open-member-overlay-btn"
+                            data-section-id="{{ selected_section.id }}"
+                            data-section-name="{{ selected_section.ma_hoc_phan }} - {{ selected_section.ten_mon_hoc }}"
+                        >
+                            Thêm thành viên lớp
+                        </button>
+                        <a class="btn btn-secondary" href="{% url 'diem_danh:trang_camera' %}">Mở trang điểm danh</a>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+
+        <section class="glass table-card section">
+            <h2>Thành viên lớp học</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>MSSV</th>
+                        <th>Họ tên</th>
+                        {% for phien in member_attendance_sessions %}
+                            <th>{{ phien.ngay_diem_danh|date:"d/m" }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for row in member_attendance_rows %}
+                    <tr>
+                        <td>{{ row.student.ma_sinh_vien }}</td>
+                        <td>{{ row.student.ho_ten }}</td>
+                        {% for status in row.statuses %}
+                            <td>{{ status }}</td>
+                        {% endfor %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="{{ member_attendance_sessions|length|add:'2' }}">Chưa có sinh viên.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="glass table-card section">
+            <h2>Phiên sắp tới và gần đây</h2>
+            <table>
+                <thead><tr><th>Tên phiên</th><th>Ngày</th><th>Loại</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                {% for phien in session_list %}
+                    <tr class="{% if phien.co_the_xem_chi_tiet %}clickable-session-row{% endif %}" {% if phien.co_the_xem_chi_tiet %}data-href="{% url 'diem_danh:bao_cao_lop_hoc_phan' selected_section.id %}?phien={{ phien.id }}"{% endif %}>
+                        <td>{{ phien.ten_phien }}</td>
+                        <td>{{ phien.bat_dau_luc|date:"H:i d/m/Y" }}</td>
+                        <td>{% if phien.tu_dong_tao %}Tự động{% else %}Thủ công{% endif %}</td>
+                        <td>
+                            {% if phien.co_the_chinh_sua %}
+                                <a class="inline-link" href="{% url 'diem_danh:sua_phien_diem_danh' phien.id %}" onclick="return confirm('Xác nhận chỉnh sửa phiên này?');">Sửa</a>
+                            {% endif %}
+                            {% if phien.co_the_xoa %}
+                                <form method="post" action="{% url 'diem_danh:xoa_phien_diem_danh' phien.id %}" class="stack-form" style="display:inline;" onsubmit="return confirm('Xác nhận xóa phiên này?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="inline-link" style="border:none;background:none;padding:0;cursor:pointer;">Xóa</button>
+                                </form>
+                            {% endif %}
+                            {% if not phien.co_the_chinh_sua and not phien.co_the_xoa %}
+                                <span class="helper-text">Đã diễn ra</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">Chưa có phiên.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        {% if is_admin or is_teacher %}
+            <section class="glass table-card section">
+                <h2>Đơn xin phép chờ duyệt</h2>
+                <table>
+                    <thead><tr><th>Sinh viên</th><th>Ngày nghỉ</th><th>Trạng thái</th><th>Lý do</th><th>Duyệt đơn</th></tr></thead>
+                    <tbody>
+                    {% for leave in leave_requests %}
+                        <tr>
+                            <td>{{ leave.sinh_vien.ho_ten }}</td>
+                            <td>{{ leave.ngay_nghi|date:"d/m/Y" }}</td>
+                            <td>{{ leave.get_trang_thai_display }}</td>
+                            <td>{{ leave.ly_do }}</td>
+                            <td>
+                                <form method="post" action="{% url 'diem_danh:duyet_xin_phep_nghi' leave.id %}" class="stack-form">
+                                    {% csrf_token %}
+                                    <input type="text" name="ghi_chu_giao_vien" class="form-input" placeholder="Ghi chú giáo viên" value="{{ leave.ghi_chu_giao_vien }}">
+                                    <div class="hero-actions compact-actions">
+                                        <button type="submit" name="action" value="DONG_Y" class="btn btn-primary">Đồng ý</button>
+                                        <button type="submit" name="action" value="TU_CHOI" class="btn btn-secondary">Từ chối</button>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="5">Chưa có đơn xin phép.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="glass table-card section">
+                <h2>Đơn xin phép đã duyệt</h2>
+                <table>
+                    <thead><tr><th>Sinh viên</th><th>Ngày nghỉ</th><th>Kết quả</th><th>Ghi chú giáo viên</th></tr></thead>
+                    <tbody>
+                    {% for leave in approved_leave_requests %}
+                        <tr>
+                            <td>{{ leave.sinh_vien.ho_ten }}</td>
+                            <td>{{ leave.ngay_nghi|date:"d/m/Y" }}</td>
+                            <td>{{ leave.get_trang_thai_display }}</td>
+                            <td>{{ leave.ghi_chu_giao_vien|default:"-" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">Chưa có đơn đã duyệt.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
+
+        {% if is_student %}
+            <section class="glass table-card section">
+                <h2>Thông tin điểm danh của bạn</h2>
+                <table>
+                    <tbody>
+                        <tr><th>Họ tên</th><td>{{ student.ho_ten }}</td></tr>
+                        <tr><th>MSSV</th><td>{{ student.ma_sinh_vien }}</td></tr>
+                        <tr><th>Tổng học phần</th><td>{{ student_stats.tong_hoc_phan }}</td></tr>
+                        <tr><th>Tổng có mặt</th><td>{{ student_stats.tong_co_mat }}</td></tr>
+                        <tr><th>Tổng vắng</th><td>{{ student_stats.tong_vang }}</td></tr>
+                    </tbody>
+                </table>
+                <form method="get" class="stack-form" style="margin-top:12px;">
+                    <p>
+                        <label for="sv_lop_hoc_phan">Học phần của bạn</label>
+                        <select id="sv_lop_hoc_phan" name="sv_lop_hoc_phan" class="form-input" onchange="this.form.submit()">
+                            {% for section in student_sections %}
+                                <option value="{{ section.id }}" {% if student_selected_section and section.id == student_selected_section.id %}selected{% endif %}>
+                                    {{ section.ma_hoc_phan }} - {{ section.ten_mon_hoc }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </p>
+                </form>
+                <table>
+                    <thead><tr><th>Phiên</th><th>Ngày</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+                    <tbody>
+                    {% for row in student_report_rows %}
+                        <tr>
+                            <td>{{ row.session.ten_phien }}</td>
+                            <td>{{ row.session.ngay_diem_danh|date:"d/m/Y" }}</td>
+                            <td>{{ row.status }}</td>
+                            <td>{% if row.record %}{{ row.record.thoi_gian|date:"H:i:s d/m/Y" }}{% else %}-{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">Chưa có dữ liệu điểm danh.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="glass table-card section">
+                <h2>Gửi đơn xin phép nghỉ học</h2>
+                <form method="post" class="stack-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="student_leave">
+                    {{ student_leave_form.as_p }}
+                    <button type="submit" class="btn btn-primary">Gửi đơn</button>
+                </form>
+            </section>
+        {% endif %}
+    {% else %}
+        <section class="glass table-card">
+            <h2>Chưa có học phần được gán cho tài khoản này.</h2>
+        </section>
+    {% endif %}
+</section>
+
+{% if selected_section %}
+{% if is_admin or is_teacher or is_monitor_any %}
+    <div class="overlay-backdrop hidden" id="member-overlay">
+        <div class="overlay-card glass">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">Thành viên lớp</span>
+                    <h2 class="overlay-title">Thêm sinh viên vào {{ selected_section.ma_hoc_phan }}</h2>
+                    <p class="helper-text">Tìm bằng mã sinh viên, chọn nhiều sinh viên rồi nhấn lưu.</p>
+                </div>
+                <button type="button" class="overlay-close" id="close-member-overlay-btn">Đóng</button>
+            </div>
+
+            <div class="overlay-toolbar">
+                <input type="search" id="member-search-input" class="form-input" placeholder="Nhập mã sinh viên, ví dụ 22110001">
+                <button type="button" class="btn btn-secondary" id="member-search-btn">Tìm kiếm</button>
+            </div>
+
+            <div class="overlay-layout">
+                <div>
+                    <div id="member-search-status" class="lookup-result">Nhập mã sinh viên để tìm kiếm trong cơ sở dữ liệu.</div>
+                    <div id="member-search-results" class="member-search-results"></div>
+                </div>
+                <div class="selected-members-panel">
+                    <h3>Sinh viên đã chọn</h3>
+                    <div id="selected-member-list" class="selected-member-list"></div>
+                    <form method="post" action="{% url 'diem_danh:them_thanh_vien_lop_hoc_phan' %}" id="member-overlay-form">
+                        {% csrf_token %}
+                        {{ member_form.lop_hoc_phan_id }}
+                        {{ member_form.sinh_vien_ids }}
+                        <button type="submit" class="btn btn-primary full-width">Thêm vào lớp học phần</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if selected_section and can_view_selected_section_report %}
+<script>
+    document.querySelectorAll(".clickable-session-row").forEach((row) => {
+        row.style.cursor = "pointer";
+        row.addEventListener("click", (event) => {
+            if (event.target.closest("a,button,form,input,label")) {
+                return;
+            }
+            const href = row.dataset.href;
+            if (href) {
+                window.location.href = href;
+            }
+        });
+    });
+</script>
+{% endif %}
+{% if selected_section %}
+{% if is_admin or is_teacher or is_monitor_any %}
+<script>
+    window.memberOverlayConfig = {
+        searchUrl: "{% url 'diem_danh:api_tim_kiem_sinh_vien_lop_hoc_phan' %}",
+        sectionId: "{{ selected_section.id }}",
+    };
+</script>
+<script src="{% static 'diem_danh/js/member-overlay.js' %}"></script>
+{% endif %}
+{% endif %}
+{% endblock %}

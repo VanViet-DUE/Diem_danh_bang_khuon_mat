@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Điểm danh bằng camera{% endblock %}
+
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="camera-layout">
+    <div class="glass camera-card">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Nhận diện thời gian thực</span>
+                <h1 class="section-title">Mở camera và nhận diện sinh viên</h1>
+            </div>
+        </div>
+
+        <label class="field-label" for="session-select">Phiên điểm danh</label>
+        <select id="session-select" class="form-input">
+            <option value="">Chọn phiên sắp mở gần nhất hoặc đang mở</option>
+            {% for phien in phien_dang_mo %}
+                <option
+                    value="{{ phien.id }}"
+                    data-can-start="{{ phien.co_the_diem_danh|yesno:'true,false' }}"
+                    data-status="{{ phien.trang_thai_hien_tai }}"
+                    data-message="{{ phien.thong_bao_hien_tai }}"
+                    {% if request.GET.phien == phien.id|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ phien.ten_phien }} - {{ phien.lop_hoc_phan.ten_mon_hoc }} - {{ phien.trang_thai_hien_tai }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <div id="session-time-status" class="lookup-result">
+            Chọn một phiên để kiểm tra thời gian điểm danh.
+        </div>
+
+        <div class="camera-actions">
+            <button type="button" id="start-camera-btn" class="btn btn-primary">Bật camera</button>
+            <button type="button" id="stop-camera-btn" class="btn btn-secondary">Tắt camera</button>
+        </div>
+
+        <div class="video-shell">
+            <video id="camera" autoplay muted playsinline></video>
+            <canvas id="overlay"></canvas>
+        </div>
+    </div>
+
+    <aside class="glass side-panel">
+        <h2>Kết quả nhận diện</h2>
+        <div id="attendance-result" class="result-card idle">
+            Bấm "Bật camera", chọn phiên và đưa khuôn mặt vào khung hình.
+        </div>
+        <div class="helper-text">
+            Camera chỉ được bật khi phiên đã đến giờ bắt đầu và chưa vượt quá giờ kết thúc.
+        </div>
+    </aside>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.attendanceConfig = {
+        apiFacesUrl: "{% url 'diem_danh:api_khuon_mat' %}",
+        apiIdentifyUrl: "{% url 'diem_danh:api_nhan_dien_khuon_mat' %}",
+        apiAttendanceUrl: "{% url 'diem_danh:api_diem_danh' %}",
+        csrfToken: "{{ csrf_token }}",
+    };
+</script>
+<script src="{% static 'diem_danh/js/attendance-camera.js' %}"></script>
+{% endblock %}

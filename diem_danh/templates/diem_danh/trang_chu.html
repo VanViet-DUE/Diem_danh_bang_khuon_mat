@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Chào mừng | AI Face Attendance{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <span class="eyebrow">Hệ thống điểm danh học phần</span>
+        <h1>Đăng nhập để vào hệ thống quản lý lớp học phần, điểm danh khuôn mặt và theo dõi nghỉ học.</h1>
+        <p>
+            Giáo viên quản lý học phần, lịch học cố định, điểm danh và thống kê.
+            Lớp trưởng hỗ trợ thêm sinh viên và bật camera điểm danh.
+            Sinh viên chỉ xem học phần của mình, lịch sử vắng mặt và gửi đơn xin phép nghỉ học.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{% url 'diem_danh:dang_nhap' %}">Đăng nhập hệ thống</a>
+            <a class="btn btn-secondary" href="/admin/">Quản trị Django</a>
+        </div>
+    </div>
+    <div class="hero-panel glass">
+        <div class="stat-grid">
+            <article>
+                <strong>Giáo viên</strong>
+                <span>Tạo học phần, xem thống kê, đổi lịch phiên</span>
+            </article>
+            <article>
+                <strong>Lớp trưởng</strong>
+                <span>Thêm sinh viên và điểm danh đầu giờ</span>
+            </article>
+            <article>
+                <strong>Sinh viên</strong>
+                <span>Xem học phần, vắng mặt, xin phép</span>
+            </article>
+        </div>
+        <div class="panel-note">
+            <span class="dot"></span>
+            Hệ thống chỉ cho phép vào chức năng nghiệp vụ sau khi đăng nhập.
+        </div>
+    </div>
+</section>
+{% endblock %}

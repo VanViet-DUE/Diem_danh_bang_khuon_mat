@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý sinh viên{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Quản trị viên</span>
+            <h1 class="section-title">Quản lý sinh viên</h1>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="{% url 'diem_danh:them_sinh_vien' %}">Thêm sinh viên</a>
+        </div>
+    </div>
+
+    <section class="glass form-wrap">
+        <form method="get" class="stack-form">
+            <p>
+                <label for="student-search">Tìm kiếm sinh viên</label>
+                <input
+                    id="student-search"
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    class="form-input"
+                    placeholder="Nhập mã sinh viên, họ tên, email hoặc lớp"
+                >
+            </p>
+            <div class="hero-actions compact-actions">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a class="btn btn-secondary" href="{% url 'diem_danh:quan_ly_sinh_vien' %}">Xóa lọc</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="glass table-card section">
+        <h2>Danh sách sinh viên</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>MSSV</th>
+                    <th>Họ tên</th>
+                    <th>Lớp</th>
+                    <th>Email</th>
+                    <th>Ảnh mẫu</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sinh_vien in student_list %}
+                    <tr class="clickable-student-row" data-href="{% url 'diem_danh:chi_tiet_sinh_vien' sinh_vien.id %}">
+                        <td>{{ sinh_vien.ma_sinh_vien }}</td>
+                        <td>{{ sinh_vien.ho_ten }}</td>
+                        <td>{% if sinh_vien.lop_hoc %}{{ sinh_vien.lop_hoc.ten_lop }}{% else %}-{% endif %}</td>
+                        <td>{{ sinh_vien.email|default:"-" }}</td>
+                        <td>{{ sinh_vien.mau_khuon_mat|length }}/10</td>
+                        <td>{% if sinh_vien.dang_hoat_dong %}Đang hoạt động{% else %}Đã khóa{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">Chưa có sinh viên phù hợp.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.querySelectorAll(".clickable-student-row").forEach((row) => {
+        row.style.cursor = "pointer";
+        row.addEventListener("click", (event) => {
+            if (event.target.closest("a,button,form,input,label")) {
+                return;
+            }
+            window.location.href = row.dataset.href;
+        });
+    });
+</script>
+{% endblock %}

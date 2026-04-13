@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="form-wrap glass">
+    <div class="section-heading">
+        <div>
+            <h1 class="section-title">{{ title }}</h1>
+            {% if subtitle %}<p class="helper-text">{{ subtitle }}</p>{% endif %}
+        </div>
+    </div>
+    <form method="post" class="stack-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Lưu</button>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if form.ma_sinh_vien_lop_truong %}
+<script>
+    window.sectionFormConfig = {
+        lookupUrl: "{% url 'diem_danh:api_tra_cuu_sinh_vien' %}",
+    };
+</script>
+<script src="{% static 'diem_danh/js/lop-hoc-phan-form.js' %}"></script>
+{% endif %}
+{% endblock %}

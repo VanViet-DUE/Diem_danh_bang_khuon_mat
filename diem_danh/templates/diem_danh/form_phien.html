@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Tao phien diem danh{% endblock %}
+
+{% block content %}
+<section class="form-wrap glass">
+    <div class="section-heading">
+        <h1 class="section-title">Tạo phiên điểm danh</h1>
+    </div>
+    <form method="post" class="stack-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Lưu phiên điểm danh</button>
+    </form>
+</section>
+{% endblock %}

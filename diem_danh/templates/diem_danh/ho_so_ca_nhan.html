@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ cá nhân{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="dashboard-grid">
+        <section class="glass table-card">
+            <h2>Thông tin tài khoản</h2>
+            <table>
+                <tbody>
+                    <tr><th>Tài khoản</th><td>{{ user.username }}</td></tr>
+                    <tr><th>Vai trò</th><td>{{ role_label }}</td></tr>
+                    <tr><th>Họ tên</th><td>{{ display_name }}</td></tr>
+                    <tr><th>Email</th><td>{{ user.email|default:"-" }}</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="glass form-wrap">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">Bảo mật</span>
+                    <h1 class="section-title">Đổi mật khẩu</h1>
+                </div>
+            </div>
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+            </form>
+        </section>
+    </div>
+</section>
+{% endblock %}
