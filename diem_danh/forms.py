@@ -4,11 +4,14 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 
+from .insightface_face import InsightFaceError, compare_sample_sets, insightface_enabled
 from .models import GiaoVien, LopHoc, LopHocPhan, PhienDiemDanh, SinhVien, XinPhepNghiHoc
 from .services import chuan_hoa_danh_sach_descriptor, khoang_cach_nho_nhat
 
 User = get_user_model()
-NGUONG_TRUNG_KHUON_MAT = 0.35
+NGUONG_TRUNG_KHUON_MAT = 0.30
+NGUONG_TRUNG_KHUON_MAT_TRUNG_BINH = 0.325
+SO_MAU_TRUNG_TOI_THIEU = 3
 SO_MAU_DANG_KY = 10
 
 THU_CHOICES = [
@@ -198,11 +201,11 @@ class SinhVienForm(StyledFormMixin, forms.ModelForm):
         try:
             photos = json.loads(raw_value)
         except json.JSONDecodeError as exc:
-            raise forms.ValidationError("Du lieu anh khuon mat khong hop le.") from exc
+            raise forms.ValidationError("Dữ liệu ảnh khuôn mặt không hợp lệ.") from exc
         if not isinstance(photos, list):
-            raise forms.ValidationError("Du lieu anh khuon mat khong hop le.")
+            raise forms.ValidationError("Dữ liệu ảnh khuôn mặt không hợp lệ.")
         if len(photos) != SO_MAU_DANG_KY:
-            raise forms.ValidationError(f"Can chup dung {SO_MAU_DANG_KY} anh khuon mat.")
+            raise forms.ValidationError(f"Cần chụp đúng {SO_MAU_DANG_KY} ảnh khuôn mặt.")
         return photos
 
     def clean_ma_sinh_vien(self):
@@ -217,38 +220,71 @@ class SinhVienForm(StyledFormMixin, forms.ModelForm):
         try:
             descriptors = json.loads(raw_value)
         except json.JSONDecodeError as exc:
-            raise forms.ValidationError("Du lieu khuon mat khong hop le.") from exc
+            raise forms.ValidationError("Dữ liệu khuôn mặt không hợp lệ.") from exc
         if not isinstance(descriptors, list):
-            raise forms.ValidationError("Du lieu khuon mat khong hop le.")
+            raise forms.ValidationError("Dữ liệu khuôn mặt không hợp lệ.")
         if len(descriptors) != SO_MAU_DANG_KY:
-            raise forms.ValidationError(f"Can luu dung {SO_MAU_DANG_KY} dac trung khuon mat.")
+            raise forms.ValidationError(f"Cần lưu đúng {SO_MAU_DANG_KY} đặc trưng khuôn mặt.")
         for descriptor in descriptors:
             if not isinstance(descriptor, list) or len(descriptor) != 128:
-                raise forms.ValidationError("Mot trong cac mau khuon mat khong hop le.")
+                raise forms.ValidationError("Một trong các mẫu khuôn mặt không hợp lệ.")
         return descriptors
 
     def clean(self):
         cleaned_data = super().clean()
         descriptors = cleaned_data.get("dac_trung_khuon_mat")
+        sample_images = cleaned_data.get("mau_khuon_mat")
         if not descriptors:
             return cleaned_data
+        use_insightface_duplicate_check = insightface_enabled() and bool(sample_images)
 
         students = (
             SinhVien.objects.exclude(pk=self.instance.pk)
             .filter(dang_hoat_dong=True)
-            .only("id", "ma_sinh_vien", "ho_ten", "dac_trung_khuon_mat")
+            .only("id", "ma_sinh_vien", "ho_ten", "dac_trung_khuon_mat", "mau_khuon_mat")
         )
 
         for student in students:
+            if use_insightface_duplicate_check and student.mau_khuon_mat:
+                try:
+                    stats = compare_sample_sets(sample_images, student.mau_khuon_mat or [])
+                except InsightFaceError:
+                    stats = None
+                if stats:
+                    duplicate_similarity = 0.48
+                    duplicate_average = 0.44
+                    duplicate_match_count = 4
+                    from django.conf import settings
+                    duplicate_similarity = float(getattr(settings, "INSIGHTFACE_REGISTRATION_DUPLICATE_SIMILARITY", duplicate_similarity))
+                    duplicate_average = float(getattr(settings, "INSIGHTFACE_REGISTRATION_DUPLICATE_AVERAGE", duplicate_average))
+                    duplicate_match_count = int(getattr(settings, "INSIGHTFACE_REGISTRATION_DUPLICATE_MATCH_COUNT", duplicate_match_count))
+                    if (
+                        stats["best_similarity"] >= duplicate_similarity
+                        and stats["average_similarity"] >= duplicate_average
+                        and stats["strong_match_count"] >= duplicate_match_count
+                    ):
+                        raise forms.ValidationError(
+                            "Khuôn mặt này đã tồn tại trong hệ thống: "
+                            f"{student.ho_ten} ({student.ma_sinh_vien})."
+                        )
+                continue
+
             existing_descriptors = chuan_hoa_danh_sach_descriptor(student.dac_trung_khuon_mat)
             if not existing_descriptors:
                 continue
-            for descriptor in descriptors:
-                distance = khoang_cach_nho_nhat(existing_descriptors, descriptor)
-                if distance <= NGUONG_TRUNG_KHUON_MAT:
-                    raise forms.ValidationError(
-                        f"Khuôn mặt này đã tồn tại trong hệ thống: {student.ho_ten} ({student.ma_sinh_vien})."
-                    )
+
+            closest_distances = [khoang_cach_nho_nhat(existing_descriptors, descriptor) for descriptor in descriptors]
+            strong_match_count = sum(1 for distance in closest_distances if distance <= NGUONG_TRUNG_KHUON_MAT)
+            average_top_matches = sum(sorted(closest_distances)[:SO_MAU_TRUNG_TOI_THIEU]) / min(
+                SO_MAU_TRUNG_TOI_THIEU,
+                len(closest_distances),
+            )
+
+            if strong_match_count >= SO_MAU_TRUNG_TOI_THIEU and average_top_matches <= NGUONG_TRUNG_KHUON_MAT_TRUNG_BINH:
+                raise forms.ValidationError(
+                    "Khuôn mặt này đã tồn tại trong hệ thống: "
+                    f"{student.ho_ten} ({student.ma_sinh_vien})."
+                )
         return cleaned_data
 
 

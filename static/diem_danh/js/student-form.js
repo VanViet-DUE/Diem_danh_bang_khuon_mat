@@ -18,6 +18,8 @@ const MAX_CENTER_OFFSET_RATIO = 0.5;
 const MIN_BRIGHTNESS = 40;
 const MAX_BRIGHTNESS = 235;
 const MIN_SHARPNESS = 2.2;
+const FACE_SAMPLE_PADDING_RATIO = 0.22;
+const FACE_SAMPLE_TARGET_SIZE = 320;
 const ELLIPSE_CENTER_Y_RATIO = 0.48;
 const ELLIPSE_RADIUS_X_RATIO = 0.23;
 const ELLIPSE_RADIUS_Y_RATIO = 0.33;
@@ -132,6 +134,36 @@ function snapshotCurrentFrameCanvas() {
     const context = canvas.getContext("2d");
     context.drawImage(registerVideo, 0, 0, canvas.width, canvas.height);
     return canvas;
+}
+
+function createFaceSampleCanvas(sourceCanvas, detection) {
+    const box = detection.detection.box;
+    const paddingX = box.width * FACE_SAMPLE_PADDING_RATIO;
+    const paddingY = box.height * FACE_SAMPLE_PADDING_RATIO;
+    const cropX = Math.max(0, Math.floor(box.x - paddingX));
+    const cropY = Math.max(0, Math.floor(box.y - paddingY));
+    const cropW = Math.max(1, Math.min(sourceCanvas.width - cropX, Math.floor(box.width + (paddingX * 2))));
+    const cropH = Math.max(1, Math.min(sourceCanvas.height - cropY, Math.floor(box.height + (paddingY * 2))));
+
+    const sampleCanvas = document.createElement("canvas");
+    sampleCanvas.width = FACE_SAMPLE_TARGET_SIZE;
+    sampleCanvas.height = FACE_SAMPLE_TARGET_SIZE;
+
+    const context = sampleCanvas.getContext("2d");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(
+        sourceCanvas,
+        cropX,
+        cropY,
+        cropW,
+        cropH,
+        0,
+        0,
+        FACE_SAMPLE_TARGET_SIZE,
+        FACE_SAMPLE_TARGET_SIZE
+    );
+    return sampleCanvas;
 }
 
 function evaluateImageQuality(canvas, detection) {
@@ -332,8 +364,10 @@ captureFaceButton?.addEventListener("click", () => {
         }
     }
 
+    const faceSampleCanvas = createFaceSampleCanvas(snapshotCanvas, latestDetection);
+
     capturedDescriptors.push(descriptor);
-    capturedSamples.push(snapshotCanvas.toDataURL("image/jpeg", 0.9));
+    capturedSamples.push(faceSampleCanvas.toDataURL("image/jpeg", 0.92));
     syncHiddenFields();
     renderSampleGrid();
 
